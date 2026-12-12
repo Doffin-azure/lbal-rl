@@ -1,0 +1,3 @@
+godot-parser==0.1.7
+gdtoolkit==3.5.0
+setuptools<81
