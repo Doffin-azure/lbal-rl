@@ -57,12 +57,12 @@ def main():
         eval_rows = records(current_eval / 'after_continuation_games.jsonl') if current_eval else []
         completed = sum(row['games'] for row in history) + len(eval_rows)
         latest = history[-1] if history else None
-        metric = (f"胜率 {latest['win_rate'] * 100:.2f}%，平均交租 {latest['avg_rents']:.3f}"
+        metric = (f"胜率 {latest['win_rate'] * 100:.2f}% 平均交租 {latest['avg_rents']:.3f}"
                   if latest else '等待首次评估')
         remaining = max(0, deadline - time.time()) / 3600
-        message = f"新增训练 {trained + len(train_rows)} 局；{metric}；训练窗口剩余 {remaining:.2f} 小时"
+        message = f"新增训练 {trained + len(train_rows)} 局 {metric} 训练窗口剩余 {remaining:.2f} 小时"
         data = dict(writer='experiment-progress-v1', state=state,
-                    phase=f'{phase} | {metric}', completed=completed, total=rounds * args.eval_games,
+                    phase=f'{phase} {metric}', completed=completed, total=rounds * args.eval_games,
                     active=[{'device': 'CPU', 'task': message}] if state == 'running' else [],
                     message=message, commit=commit, latest_evaluation=latest,
                     new_training_games=trained + len(train_rows), initial_training_games=initial_total,
@@ -111,7 +111,7 @@ def main():
                 stages.append({'path': str(previous), 'games': len(rows), 'seed_start': stage_seed})
                 current_train = None
                 write_json(out / 'stages.json', stages)
-            phase = f'评估 {round_index + 1}/{rounds}'
+            phase = f'评估第 {round_index + 1} 轮 共 {rounds} 轮'
             current_eval = out / f'eval-{round_index:02d}'
             run([sys.executable, 'python/manual_evaluate.py', str(previous), '--out', str(current_eval),
                  '--games', str(args.eval_games), '--threads', str(args.threads),
