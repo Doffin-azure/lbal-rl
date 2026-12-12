@@ -128,9 +128,12 @@ def main(route=ROUTE, initial_model=None):
     parser.add_argument('--progressive-win', type=float, default=DEFAULT_PROGRESSIVE_WIN)
     parser.add_argument('--no-eval', action='store_true')
     parser.add_argument('--stop-file', type=Path, help='UI stop request, checked between saved stages')
+    parser.add_argument('--deadline-unix', type=float, help='save after the first completed game at this deadline')
     parser.add_argument('--full-history', action='store_true',
                         help='diagnostic only: preserve complete per-action states; normal training keeps compact logs')
     args = parser.parse_args()
+    if args.deadline_unix is not None and (not math.isfinite(args.deadline_unix) or args.deadline_unix <= time.time()):
+        parser.error('deadline must be a future finite Unix timestamp')
     try:
         validate_progressive_outcomes(args.progressive_loss, args.progressive_win)
         if not (1 if args.no_eval else 2) <= args.games <= 1_000_000 or not 1 <= args.eval_games <= 100_000:
@@ -297,7 +300,8 @@ def main(route=ROUTE, initial_model=None):
     (args.out/'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
     # Finish the current saved stage. The UI checks its stop request before
     # starting the next one; stopping midway would discard the final rollout.
-    cb = ContinueBudget(args.games, args.out, start_steps, prior_updated, train.start)
+    cb = ContinueBudget(args.games, args.out, start_steps, prior_updated, train.start,
+                        deadline_unix=args.deadline_unix)
     print(f'{("starting current-rules imitation model" if initial_model else "starting fresh random model") if not ancestors else "continuing new-rules model"}: '
           f'{args.games} games; prior decisions={start_steps}; rules={rules_version}', flush=True)
     start = time.perf_counter()

@@ -28,12 +28,13 @@ EVALUATION_TAGS = ('random_initial', 'before_continuation', 'after_continuation'
 
 
 class ContinueBudget(ScratchBudget):
-    def __init__(self, games: int, out: Path, start_steps: int, prior_updated: int, train_seed_start: int, stop_file: Path | None = None):
+    def __init__(self, games: int, out: Path, start_steps: int, prior_updated: int, train_seed_start: int, stop_file: Path | None = None, deadline_unix: float | None = None):
         super().__init__(games, out)
         self.start_steps = start_steps
         self.prior_updated = prior_updated
         self.train_seed_start = train_seed_start
         self.stop_file = stop_file
+        self.deadline_unix = deadline_unix
 
     def _on_step(self) -> bool:
         if self.locals['dones'][0]:
@@ -43,6 +44,9 @@ class ContinueBudget(ScratchBudget):
                 raise RuntimeError(f'training seed mismatch: expected {expected}, got {actual}')
         done = bool(self.locals['dones'][0])
         keep_going = super()._on_step()
+        if done and self.deadline_unix is not None and time.time() >= self.deadline_unix:
+            self.file.flush()
+            return False
         if done and self.stop_file and self.stop_file.exists():
             self.file.flush()
             print(f'  training {self.finished}/{self.games}; wins={self.wins}; steps={self.num_timesteps}; avg_rents={self.total_rents / self.finished:.6f}', flush=True)
